@@ -113,12 +113,25 @@ function renderGroup(group) {
   });
   rows.append(...group.headers.map((header) => renderRow(group, header)));
   renderScope(group, $('.scope', section));
+  const collapse = $('.collapse', section);
+  const paintCollapsed = () => {
+    section.classList.toggle('collapsed', Boolean(group.collapsed));
+    collapse.setAttribute('aria-expanded', !group.collapsed);
+    $('.summary', section).textContent = `${group.headers.filter((header) => header.on).length}/${group.headers.length} on`;
+  };
+  const setCollapsed = (collapsed) => {
+    group.collapsed = collapsed;
+    paintCollapsed();
+    save('groups');
+  };
+  paintCollapsed();
+  collapse.addEventListener('click', () => setCollapsed(!group.collapsed));
   $('.add-header', section).addEventListener('click', () => {
     const header = newHeader();
     group.headers.push(header);
     rows.append(renderRow(group, header));
+    setCollapsed(false);
     $('.key', rows.lastElementChild).focus();
-    save('groups');
   });
   $('.remove-group', section).addEventListener('click', () => {
     if (group.headers.length && !confirm(`Delete group '${group.name}' and its ${group.headers.length} header(s)?`)) return;

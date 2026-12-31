@@ -15,8 +15,6 @@
     <button id="add-group" type="button">+ Group</button>
   </header>
   <p id="error" role="alert" hidden></p>
-  <main id="groups"></main>
-
   <section class="card">
     <form id="add-domain" class="line">
       <label for="domain-input">Domains</label>
@@ -25,6 +23,9 @@
     </form>
     <div id="domains" class="chips"></div>
   </section>
+
+  <div id="scroll">
+  <main id="groups"></main>
 
   <details class="card">
     <summary>Appearance</summary>
@@ -36,13 +37,16 @@
     </div>
   </details>
   <footer>For duplicate keys the top one wins. Red fields are not applied.</footer>
+  </div>
 
   <template id="group-template">
     <section class="card group">
       <div class="line">
+        <button class="collapse icon" type="button" aria-label="Show headers">▾</button>
         <input class="group-on switch" type="checkbox" aria-label="Enable group">
         <input class="group-color" type="color" aria-label="Group color" title="Group color">
         <input class="group-name grow" placeholder="Group name" aria-label="Group name">
+        <span class="summary"></span>
         <button class="add-header" type="button">+ Header</button>
         <button class="remove-group icon" type="button" aria-label="Delete group">✕</button>
       </div>

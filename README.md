@@ -13,6 +13,7 @@ Chrome extension that sets HTTP request headers **only on the domains you add**.
 - Groups with their own color, and an on/off switch for each group and each header
 - Turn a single domain off, or send a group only to the domains you choose
 - Click the logo to turn everything off. The toolbar badge shows the number of active headers, or `OFF`
+- Collapsible groups; the main switch and domains stay in view while the list scrolls
 - Accent color, font and text size, light and dark mode
 - No access to other sites: a domain is added through Chrome's own permission prompt
 - No analytics, no network requests of its own, no dependencies, no build step
