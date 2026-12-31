@@ -30,19 +30,35 @@ export function toOrigin(input) {
 const uncovered = (chosen, domains) =>
   domains.filter((domain) => !chosen.includes(domain) && chosen.some((parent) => domain.endsWith(`.${parent}`)));
 
-export function buildRules({ enabled, groups, offDomains }, domains) {
-  const active = enabled ? domains.filter((domain) => !offDomains.includes(domain)) : [];
-  const headers = groups.filter((group) => group.on).flatMap((group) => {
+const activeDomains = ({ enabled, offDomains }, domains) =>
+  enabled ? domains.filter((domain) => !offDomains.includes(domain)) : [];
+
+// Every header that is on, top first, with the domains it goes to. For duplicate keys the top one wins on each
+// shared domain: `lost` lists those domains, `winner` is the first group that took one
+export function resolveHeaders(state, domains) {
+  const active = activeDomains(state, domains);
+  const resolved = [];
+  for (const group of state.groups.filter(({ on }) => on)) {
     // No list means every domain
     const targets = group.domains ? active.filter((domain) => group.domains.includes(domain)) : active;
-    if (!targets.length) return [];
-    return group.headers
+    if (!targets.length) continue;
+    for (const source of group.headers) {
       // Chrome rejects the whole update if a single header is invalid
-      .filter((header) => header.on && isValidKey(header.key) && isValidValue(header.value))
-      .map((header) => ({ header: header.key.trim(), value: header.value.trim(), targets }));
-  });
+      if (!source.on || !isValidKey(source.key) || !isValidValue(source.value)) continue;
+      const key = source.key.trim();
+      const above = resolved.filter((other) => other.key.toLowerCase() === key.toLowerCase());
+      const lost = targets.filter((domain) => above.some((other) => other.targets.includes(domain)));
+      const winner = above.find((other) => other.targets.some((domain) => lost.includes(domain)))?.group;
+      resolved.push({ source, group, key, value: source.value.trim(), targets, lost, winner });
+    }
+  }
+  return resolved;
+}
 
-  const rules = headers.flatMap(({ header, value, targets }, index) => {
+export function buildRules(state, domains) {
+  const active = activeDomains(state, domains);
+  const headers = resolveHeaders(state, domains);
+  const rules = headers.flatMap(({ key, value, targets }, index) => {
     const to = { requestDomains: targets, excludedRequestDomains: uncovered(targets, domains) };
     // Other sites must not be able to send requests with these headers through an iframe or a POST form,
     // so requests they start only match GET page navigation
@@ -52,8 +68,11 @@ export function buildRules({ enabled, groups, offDomains }, domains) {
     ].map((condition) => ({
       priority: headers.length - index,
       condition,
-      action: { type: 'modifyHeaders', requestHeaders: [{ header, operation: 'set', value }] },
+      action: { type: 'modifyHeaders', requestHeaders: [{ header: key, operation: 'set', value }] },
     }));
   });
-  return { count: headers.length, rules: rules.map((rule, index) => ({ id: index + 1, ...rule })) };
+  return {
+    count: headers.filter(({ targets, lost }) => lost.length < targets.length).length,
+    rules: rules.map((rule, index) => ({ id: index + 1, ...rule })),
+  };
 }

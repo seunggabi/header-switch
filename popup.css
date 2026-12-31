@@ -16,16 +16,27 @@
 body { display: flex; flex-direction: column; width: 720px; max-height: 600px; margin: 0; padding: 12px 0; background: var(--page); color: var(--text); font: var(--size)/1.4 var(--font); }
 body > * { flex: none; margin-inline: 12px; }
 #scroll { flex: 0 1 auto; min-height: 0; margin: 10px 0 0; padding: 0 12px; overflow-y: auto; overscroll-behavior: contain; }
-#scroll > main > :first-child { margin-top: 0; }
+main { display: flex; flex-direction: column; gap: 10px; }
+main > .card { margin-top: 0; }
+#no-match { margin: 0; color: var(--muted); }
+#filter { width: 130px; }
+/* The list is not in priority order or has gaps, so moving a group would be misleading */
+.viewed .group > .line > .handle { visibility: hidden; }
 #domains { max-height: 64px; overflow-y: auto; }
 header, .line { display: flex; align-items: center; gap: 8px; }
 h1 { margin: 0; font-size: 1.25em; }
-#status { flex: 1; color: var(--muted); }
+#status { flex: 1; white-space: nowrap; color: var(--muted); }
 .card { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
 .group { border-left: 4px solid var(--group); }
-.row { margin-top: 6px; }
+.row { flex-wrap: wrap; margin-top: 6px; }
+.note { flex-basis: 100%; margin: -2px 0 2px 64px; color: var(--muted); font-size: .92em; }
+.note:empty { display: none; }
+.overridden :is(.key, .value, .comment) { opacity: .45; }
+.overridden .key { text-decoration: line-through; }
+.handle.icon { width: 18px; padding: 4px 0; cursor: grab; }
+.dragging { opacity: .5; }
 .summary { color: var(--muted); }
-.collapse.icon { width: 30px; padding: 0; font-size: 1.7em; line-height: 1; }
+.collapse.icon { width: 22px; padding: 0; font-size: 1.7em; line-height: 1; }
 .collapsed .collapse { rotate: -90deg; }
 .collapsed :is(.rows, .scope), .group:not(.collapsed) .summary { display: none; }
 .grow { flex: 1; }

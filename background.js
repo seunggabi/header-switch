@@ -1,8 +1,23 @@
 import { buildRules, toDomains } from './rules.js';
 
+// Same shape as icons/on-*.png, in the color chosen under Appearance
+function drawIcon(size, enabled, accent) {
+  const context = new OffscreenCanvas(size, size).getContext('2d');
+  context.scale(size / 32, size / 32);
+  context.fillStyle = enabled ? accent : '#85858f';
+  context.beginPath();
+  context.roundRect(1, 6, 30, 20, 10);
+  context.fill();
+  context.fillStyle = '#fff';
+  context.beginPath();
+  context.arc(enabled ? 21 : 11, 16, 7, 0, 2 * Math.PI);
+  context.fill();
+  return context.getImageData(0, 0, size, size);
+}
+
 async function apply() {
   const [state, { origins }, old] = await Promise.all([
-    chrome.storage.local.get({ enabled: true, groups: [], offDomains: [] }),
+    chrome.storage.local.get({ enabled: true, groups: [], offDomains: [], theme: { accent: '#f26a00' } }),
     chrome.permissions.getAll(),
     chrome.declarativeNetRequest.getDynamicRules(),
   ]);
@@ -13,10 +28,9 @@ async function apply() {
   } catch (cause) {
     error = cause.message;
   }
-  const icon = state.enabled ? 'on' : 'off';
   await Promise.all([
     chrome.storage.session.set({ error }),
-    chrome.action.setIcon({ path: { 16: `icons/${icon}-16.png`, 32: `icons/${icon}-32.png` } }),
+    chrome.action.setIcon({ imageData: Object.fromEntries([16, 32].map((size) => [size, drawIcon(size, state.enabled, state.theme.accent)])) }),
     chrome.action.setBadgeBackgroundColor({ color: '#555' }),
     chrome.action.setBadgeText({ text: error ? '!' : state.enabled ? String(count || '') : 'OFF' }),
   ]);
@@ -35,7 +49,7 @@ chrome.runtime.onStartup.addListener(schedule);
 chrome.permissions.onAdded.addListener(schedule);
 chrome.permissions.onRemoved.addListener(schedule);
 chrome.storage.local.onChanged.addListener((changes) => {
-  if (changes.enabled || changes.groups || changes.offDomains) schedule();
+  if (changes.enabled || changes.groups || changes.offDomains || changes.theme) schedule();
 });
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'toggle-all') return;

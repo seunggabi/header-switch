@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildRules, toDomains, toOrigin } from './rules.js';
+import { buildRules, resolveHeaders, toDomains, toOrigin } from './rules.js';
 
 const header = (key, value, on = true) => ({ on, key, value, comment: '' });
 const build = (groups, domains = ['localhost'], state = {}) =>
@@ -73,4 +73,19 @@ test('a switched-off subdomain is not reached through its parent', () => {
 test('a switched-off domain gets nothing from groups set to all domains', () => {
   const rules = build([{ on: true, domains: null, headers: [header('X-A', '1')] }], ['a.com', 'new.com'], { offDomains: ['new.com'] });
   assert.ok(rules.every(({ condition }) => !condition.requestDomains.includes('new.com')));
+});
+
+test('reports where a header loses to the same key above it', () => {
+  const group = (name, only, ...headers) => ({ on: true, name, domains: only, headers });
+  const state = { enabled: true, offDomains: [], groups: [
+    group('Top', ['a.com'], header('X-A', '1')),
+    group('Partly', null, header('x-a', '2'), header('X-B', '1')),
+    group('Fully', ['a.com'], header('X-A', '3')),
+    group('Elsewhere', ['c.com'], header('X-B', '2', false), header('X-C', '1')),
+  ] };
+  const domains = ['a.com', 'b.com', 'c.com'];
+  assert.deepEqual(resolveHeaders(state, domains).map(({ value, lost, winner }) => [value, lost, winner?.name]), [
+    ['1', [], undefined], ['2', ['a.com'], 'Top'], ['1', [], undefined], ['3', ['a.com'], 'Top'], ['1', [], undefined],
+  ]);
+  assert.equal(buildRules(state, domains).count, 4);
 });

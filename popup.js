@@ -1,4 +1,4 @@
-import { buildRules, isValidKey, isValidValue, toDomains, toOrigin } from './rules.js';
+import { buildRules, resolveHeaders, isValidKey, isValidValue, toDomains, toOrigin } from './rules.js';
 import { exportSettings, missingOrigins, parseSettings } from './share.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -9,14 +9,43 @@ const THEME = { accent: '#f26a00', font: 'system-ui, sans-serif', size: '13' };
 const builtIn = toDomains(chrome.runtime.getManifest().host_permissions);
 let origins = [];
 let domains = [];
-let state = { enabled: true, groups: [], offDomains: [], theme: THEME };
+let state = { enabled: true, groups: [], offDomains: [], theme: THEME, view: 'all' };
+const rowOf = new WeakMap();
 
 function showError(message) {
   $('#error').textContent = message && `Could not apply: ${message}`;
   $('#error').hidden = !message;
 }
 
+// Shows which header is really sent when the same key is on more than once
+function paintOverrides() {
+  const resolved = new Map(resolveHeaders(state, domains).map((entry) => [entry.source, entry]));
+  for (const header of state.groups.flatMap((group) => group.headers)) {
+    const row = rowOf.get(header);
+    if (!row) continue;
+    const { targets = [], lost = [], winner } = resolved.get(header) ?? {};
+    const whole = lost.length > 0 && lost.length === targets.length;
+    row.classList.toggle('overridden', whole);
+    $('.note', row).textContent = lost.length
+      ? `Not sent${whole ? '' : ` to ${lost.join(', ')}`}: same key above in ${winner.name || 'an unnamed group'}` : '';
+  }
+}
+
+function applyView() {
+  const query = $('#filter').value.trim().toLowerCase();
+  const recent = [...state.groups].sort((a, b) => (b.updated ?? 0) - (a.updated ?? 0));
+  const sections = $('#groups').children;
+  state.groups.forEach((group, index) => {
+    const words = [group.name, ...group.headers.flatMap(({ key, value, comment }) => [key, value, comment])];
+    sections[index].hidden = (state.view === 'on' && !group.on) || !words.some((word) => word.toLowerCase().includes(query));
+    sections[index].style.order = state.view === 'recent' ? recent.indexOf(group) : '';
+  });
+  $('#groups').classList.toggle('viewed', Boolean(query) || state.view !== 'all');
+  $('#no-match').hidden = !state.groups.length || [...sections].some((section) => !section.hidden);
+}
+
 function paintStatus() {
+  paintOverrides();
   const { count } = buildRules(state, domains);
   $('#power').setAttribute('aria-pressed', state.enabled);
   document.body.classList.toggle('paused', !state.enabled);
@@ -61,6 +90,51 @@ function chip(label, pressed, onClick) {
   return element;
 }
 
+let dragged = null;
+
+// List order is priority: for duplicate keys the top one wins
+function bindReorder(element, items, item) {
+  const handle = $('.handle', element);
+  const move = (to) => {
+    const from = items.indexOf(item);
+    if (to < 0 || to >= items.length || to === from) return;
+    items.splice(from, 1);
+    items.splice(to, 0, item);
+    const siblings = element.parentElement.children;
+    element.parentElement.insertBefore(element, to > from ? siblings[to].nextSibling : siblings[to]);
+    save('groups');
+  };
+  handle.addEventListener('keydown', (event) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    move(items.indexOf(item) + step);
+    handle.focus();
+    element.scrollIntoView({ block: 'nearest' });
+  });
+  handle.addEventListener('dragstart', (event) => {
+    dragged = { items, move, index: () => items.indexOf(item) };
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setDragImage(element, 12, 12);
+    element.classList.add('dragging');
+  });
+  handle.addEventListener('dragend', () => {
+    dragged = null;
+    element.classList.remove('dragging');
+  });
+  element.addEventListener('dragover', (event) => {
+    if (dragged?.items !== items) return;
+    event.preventDefault();
+    const { top, height } = element.getBoundingClientRect();
+    const below = event.clientY > top + height / 2;
+    const over = items.indexOf(item);
+    const from = dragged.index();
+    // Lands before or after this item, depending on which half the pointer is in
+    if (over !== from) dragged.move(over + (below ? 1 : 0) - (from < over ? 1 : 0));
+  });
+  element.addEventListener('drop', (event) => dragged && event.preventDefault());
+}
+
 function renderScope(group, scope) {
   const choose = (chosen, index) => {
     group.domains = chosen;
@@ -84,6 +158,8 @@ function renderRow(group, header) {
     key.setAttribute('aria-invalid', !isValidKey(header.key));
     value.setAttribute('aria-invalid', !isValidValue(header.value));
   };
+  rowOf.set(header, row);
+  bindReorder(row, group.headers, header);
   bindToggle($('.header-on', row), header, row);
   bindText(key, header, 'key', validate);
   bindText(value, header, 'value', validate);
@@ -103,6 +179,13 @@ function renderGroup(group) {
   const rows = $('.rows', section);
   const color = $('.group-color', section);
   const paintColor = () => section.style.setProperty('--group', color.value);
+  // Runs before the field's own handler, which saves the group
+  const touch = (event) => {
+    if (event.type === 'input' || event.target.closest('.scope button, .add-header, .remove-header')) group.updated = Date.now();
+  };
+  section.addEventListener('input', touch, true);
+  section.addEventListener('click', touch, true);
+  bindReorder(section, state.groups, group);
   bindToggle($('.group-on', section), group, section);
   bindText($('.group-name', section), group, 'name');
   color.value = group.color ?? state.theme.accent;
@@ -174,6 +257,7 @@ async function refresh() {
   domains = toDomains(origins);
   renderDomains();
   $('#groups').replaceChildren(...state.groups.map(renderGroup));
+  applyView();
   paintStatus();
 }
 
@@ -202,22 +286,42 @@ $('#power').addEventListener('click', () => {
   save('enabled');
 });
 
+// Without this the browser blocks the next submit while the old message is set
+$('#domain-input').addEventListener('input', (event) => event.target.setCustomValidity(''));
 $('#add-domain').addEventListener('submit', (event) => {
   event.preventDefault();
   const input = $('#domain-input');
-  const origin = toOrigin(input.value);
-  input.setAttribute('aria-invalid', !origin);
-  if (!origin) return;
+  const typed = input.value.split(/[\s,]+/).filter(Boolean);
+  const wrong = typed.filter((domain) => !toOrigin(domain));
+  input.setAttribute('aria-invalid', !typed.length || wrong.length > 0);
+  input.setCustomValidity(wrong.length ? `Not a domain: ${wrong.join(', ')}` : '');
+  input.reportValidity();
+  if (!typed.length || wrong.length) return;
+  const wanted = typed.map(toOrigin);
   // Chrome only shows the prompt if this is called before any await
-  chrome.permissions.request({ origins: [origin] }).then((granted) => {
+  chrome.permissions.request({ origins: wanted }).then((granted) => {
     if (!granted) return;
     input.value = '';
     // Typing a domain in means it should be on, even if an import had left it off
-    state.offDomains = state.offDomains.filter((domain) => domain !== toDomains([origin])[0]);
+    state.offDomains = state.offDomains.filter((domain) => !toDomains(wanted).includes(domain));
     save('offDomains');
     return refresh();
   }).catch((error) => showError(error.message));
 });
+
+$('#filter').addEventListener('input', applyView);
+$('#view').addEventListener('input', (event) => {
+  state.view = event.target.value;
+  applyView();
+  save('view');
+});
+
+// A new group has to be visible, whatever the filter was
+function showAll() {
+  $('#filter').value = '';
+  if (state.view === 'on') $('#view').value = state.view = 'all';
+  applyView();
+}
 
 const shareStatus = (message) => { $('#share-status').textContent = message; };
 
@@ -238,10 +342,11 @@ $('#import-settings').addEventListener('submit', (event) => {
     shareStatus(error.message);
     return;
   }
-  const { groups } = imported;
+  const groups = imported.groups.map((group) => ({ ...group, updated: Date.now() }));
   // Added below, so for duplicate keys the existing groups keep winning
   state.groups.push(...groups);
   $('#groups').append(...groups.map(renderGroup));
+  showAll();
   save('groups');
   $('#import-text').value = '';
   shareStatus(`Added ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}, switched off. Check them, then turn them on.`);
@@ -258,11 +363,21 @@ $('#import-settings').addEventListener('submit', (event) => {
 });
 
 $('#add-group').addEventListener('click', () => {
-  const group = { on: true, name: '', color: state.theme.accent, domains: null, headers: [newHeader()] };
+  const group = { on: true, name: '', color: state.theme.accent, domains: null, updated: Date.now(), headers: [newHeader()] };
   state.groups.push(group);
   $('#groups').append(renderGroup(group));
+  showAll();
   $('.group-name', $('#groups').lastElementChild).focus();
   save('groups');
+});
+
+// Chrome does not reliably scroll the list while an item is dragged to its edge
+document.addEventListener('dragover', (event) => {
+  if (!dragged) return;
+  const scroller = $('#scroll');
+  const { top, bottom } = scroller.getBoundingClientRect();
+  if (event.clientY > bottom - 40) scroller.scrollTop += 14;
+  else if (event.clientY < top + 40) scroller.scrollTop -= 14;
 });
 
 // The shortcut can switch everything while the popup is open
@@ -276,6 +391,7 @@ chrome.storage.session.onChanged.addListener(({ error }) => error && showError(e
 try {
   const [stored, { error }] = await Promise.all([chrome.storage.local.get(state), chrome.storage.session.get({ error: '' })]);
   state = stored;
+  $('#view').value = state.view;
   paintTheme();
   showError(error);
   await refresh();

@@ -14,8 +14,10 @@ Chrome extension that sets HTTP request headers **only on the domains you add**.
 - Turn a single domain off, or send a group only to the domains you choose
 - Click the logo to turn everything off. The toolbar badge shows the number of active headers, or `OFF`
 - Collapsible groups; the main switch and domains stay in view while the list scrolls
+- Drag `⠿`, or focus it and press `↑` `↓`, to reorder groups and headers. For duplicate keys the top one wins, and headers that are not sent because of it are dimmed with the reason
+- Filter by text, show only groups that are on, or list recently edited groups first. This changes the view, not the priority
 - Share settings with others by copy and paste
-- Accent color, font and text size, light and dark mode
+- Accent color (also on the toolbar icon), font and text size, light and dark mode
 - No access to other sites: a domain is added through Chrome's own permission prompt
 - No analytics, no network requests of its own, no dependencies, no build step
 
@@ -42,7 +44,7 @@ git clone https://github.com/seunggabi/header-switch.git
 
 ## Use
 
-1. Type a domain and click **+ Domain**, then allow it in the Chrome prompt.
+1. Type a domain, or several separated by commas, and click **+ Domain**, then allow it in the Chrome prompt.
 2. Click **+ Group** and fill in the headers. Changes are saved and applied as you type.
 
 `localhost` and `127.0.0.1` are in the list from the start.

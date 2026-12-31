@@ -12,13 +12,15 @@
     </button>
     <h1>Header Switch</h1>
     <span id="status" role="status"></span>
+    <input id="filter" placeholder="Filter" aria-label="Filter groups and headers" spellcheck="false" autocomplete="off">
+    <select id="view" aria-label="Show"><option value="all">All groups</option><option value="on">On only</option><option value="recent">Recently edited</option></select>
     <button id="add-group" type="button">+ Group</button>
   </header>
   <p id="error" role="alert" hidden></p>
   <section class="card">
     <form id="add-domain" class="line">
       <label for="domain-input">Domains</label>
-      <input id="domain-input" class="grow" placeholder="example.com" spellcheck="false" autocomplete="off">
+      <input id="domain-input" class="grow" placeholder="example.com, example.org" spellcheck="false" autocomplete="off">
       <button type="submit">+ Domain</button>
     </form>
     <div id="domains" class="chips"></div>
@@ -26,6 +28,7 @@
 
   <div id="scroll">
   <main id="groups"></main>
+  <p id="no-match" hidden>No matching groups</p>
 
   <details class="card">
     <summary>Share settings</summary>
@@ -49,12 +52,13 @@
       <button id="reset-theme" type="button">Reset</button>
     </div>
   </details>
-  <footer>For duplicate keys the top one wins. Red fields are not applied.</footer>
+  <footer>For duplicate keys the top one wins: drag ⠿ to change the order. Red fields are not applied.</footer>
   </div>
 
   <template id="group-template">
     <section class="card group">
       <div class="line">
+        <button class="handle icon" type="button" draggable="true" aria-label="Move group, use the up and down arrow keys" title="Drag, or press ↑ ↓">⠿</button>
         <button class="collapse icon" type="button" aria-label="Show headers">▾</button>
         <input class="group-on switch" type="checkbox" aria-label="Enable group">
         <input class="group-color" type="color" aria-label="Group color" title="Group color">
@@ -70,11 +74,13 @@
 
   <template id="row-template">
     <div class="line row">
+      <button class="handle icon" type="button" draggable="true" aria-label="Move header, use the up and down arrow keys" title="Drag, or press ↑ ↓">⠿</button>
       <input class="header-on switch" type="checkbox" aria-label="Enable header">
       <input class="key" placeholder="Key" aria-label="Key" spellcheck="false" autocomplete="off">
       <input class="value" placeholder="Value" aria-label="Value" spellcheck="false" autocomplete="off">
       <input class="comment" placeholder="Comment" aria-label="Comment">
       <button class="remove-header icon" type="button" aria-label="Delete header">✕</button>
+      <p class="note"></p>
     </div>
   </template>
 
