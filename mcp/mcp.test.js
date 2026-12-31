@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { test } from 'node:test';
 
@@ -52,6 +52,26 @@ test('a tool call reaches the extension through the host and comes back', async 
   } finally {
     host.kill();
     server.kill();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('only unpacked copies of Header Switch are found', () => {
+  const home = mkdtempSync('/tmp/hs-');
+  try {
+    for (const name of ['Header Switch', 'Other']) {
+      mkdirSync(`${home}/${name}`);
+      writeFileSync(`${home}/${name}/manifest.json`, JSON.stringify({ name }));
+    }
+    mkdirSync(`${home}/data/Profile 1`, { recursive: true });
+    writeFileSync(`${home}/data/Profile 1/Secure Preferences`, JSON.stringify({ extensions: { settings: {
+      mine: { location: 4, path: `${home}/Header Switch` },
+      other: { location: 4, path: `${home}/Other` },
+      store: { location: 1, path: `${home}/Header Switch` },
+      partial: {},
+    } } }));
+    assert.equal(execFileSync(process.execPath, [file('find-ids.mjs'), `${home}/data`, `${home}/none`], { encoding: 'utf8' }), 'mine\n');
+  } finally {
     rmSync(home, { recursive: true, force: true });
   }
 });
