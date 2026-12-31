@@ -26,6 +26,7 @@ function paintOverrides() {
     const { targets = [], lost = [], winner } = resolved.get(header) ?? {};
     const whole = lost.length > 0 && lost.length === targets.length;
     row.classList.toggle('overridden', whole);
+    row.classList.toggle('partly', lost.length > 0 && !whole);
     $('.note', row).textContent = lost.length
       ? `Not sent${whole ? '' : ` to ${lost.join(', ')}`}: same key above in ${winner.name || 'an unnamed group'}` : '';
   }

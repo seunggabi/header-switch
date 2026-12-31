@@ -31,8 +31,12 @@ h1 { margin: 0; font-size: 1.25em; }
 .row { flex-wrap: wrap; margin-top: 6px; }
 .note { flex-basis: 100%; margin: -2px 0 2px 64px; color: var(--muted); font-size: .92em; }
 .note:empty { display: none; }
-.overridden :is(.key, .value, .comment) { opacity: .45; }
-.overridden .key { text-decoration: line-through; }
+/* Specific enough to win over the plain input border. Gray text instead of opacity keeps the red border strong */
+.row:is(.overridden, .partly) input:is(.key, .value) { border: 2px solid var(--error); padding: 5px 7px; }
+.row.partly input:is(.key, .value) { border-style: dashed; }
+.row.overridden input:is(.key, .value, .comment) { color: light-dark(#85858f, #8d8d97); }
+.row.overridden input:is(.key, .value) { text-decoration: line-through; }
+:is(.overridden, .partly) .note { color: var(--error); }
 .handle.icon { width: 18px; padding: 4px 0; cursor: grab; }
 .dragging { opacity: .5; }
 .summary { color: var(--muted); }

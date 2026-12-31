@@ -14,7 +14,7 @@ Chrome extension that sets HTTP request headers **only on the domains you add**.
 - Turn a single domain off, or send a group only to the domains you choose
 - Click the logo to turn everything off. The toolbar badge shows the number of active headers, or `OFF`
 - Collapsible groups; the main switch and domains stay in view while the list scrolls
-- Drag `⠿`, or focus it and press `↑` `↓`, to reorder groups and headers. For duplicate keys the top one wins, and headers that are not sent because of it are dimmed with the reason
+- Drag `⠿`, or focus it and press `↑` `↓`, to reorder groups and headers. For duplicate keys the top one wins, and headers that are not sent because of it are struck through with a red border and the reason (dashed when only some domains are affected)
 - Filter by text, show only groups that are on, or list recently edited groups first. This changes the view, not the priority
 - Share settings with others by copy and paste
 - Accent color (also on the toolbar icon), font and text size, light and dark mode
