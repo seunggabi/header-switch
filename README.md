@@ -7,7 +7,7 @@
 
 Chrome extension that sets HTTP request headers **only on the domains you add**.
 
-![Header Switch popup](docs/screenshot.png)
+![Turning groups on and off, and a duplicate key marked in red](docs/demo.gif)
 
 - Key, value and comment for each header
 - Groups with their own color, and an on/off switch for each group and each header
