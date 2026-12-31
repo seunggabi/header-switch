@@ -1,0 +1,6 @@
+{
+  "name": "header-switch",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

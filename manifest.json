@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Header Switch",
+  "version": "1.0.0",
+  "description": "Set HTTP request headers only on the domains you add. Groups, comments, and on/off switches.",
+  "minimum_chrome_version": "102",
+  "permissions": ["storage", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["*://localhost/*", "*://127.0.0.1/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Header Switch"
+  }
+}
