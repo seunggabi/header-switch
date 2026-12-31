@@ -57,7 +57,7 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 ## Share settings
 
 - **Share settings** → **Copy settings** copies your groups and domains as text. Header values are left out unless you turn on **Include values**, because they may contain tokens. Comments are always included.
-- The other person pastes the text and clicks **Import**. Groups are added below the existing ones and start switched off, and Chrome asks before any new domain is added.
+- The other person pastes the text and clicks **Import**. Groups are added below the existing ones. Chrome asks before any new domain is added. Imported groups and new domains both start switched off: turning a domain on also sends it every group set to **All domains**.
 
 ## Where headers are sent
 

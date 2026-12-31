@@ -212,6 +212,9 @@ $('#add-domain').addEventListener('submit', (event) => {
   chrome.permissions.request({ origins: [origin] }).then((granted) => {
     if (!granted) return;
     input.value = '';
+    // Typing a domain in means it should be on, even if an import had left it off
+    state.offDomains = state.offDomains.filter((domain) => domain !== toDomains([origin])[0]);
+    save('offDomains');
     return refresh();
   }).catch((error) => showError(error.message));
 });
@@ -244,8 +247,14 @@ $('#import-settings').addEventListener('submit', (event) => {
   shareStatus(`Added ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}, switched off. Check them, then turn them on.`);
   $('#groups').children[state.groups.length - groups.length]?.scrollIntoView({ block: 'nearest' });
   const wanted = missingOrigins(imported.origins, origins);
+  if (!wanted.length) return;
+  // Otherwise groups that already go to all domains would send their values to a domain someone else chose
+  const added = toDomains(wanted);
+  state.offDomains = [...new Set([...state.offDomains, ...added])];
+  save('offDomains');
+  $('#share-status').append(` New domains start off too: ${added.join(', ')}. Turning one on also sends it every group set to All domains.`);
   // Chrome only shows the prompt if this is called before any await
-  if (wanted.length) chrome.permissions.request({ origins: wanted }).then((granted) => granted && refresh()).catch((error) => showError(error.message));
+  chrome.permissions.request({ origins: wanted }).then((granted) => granted && refresh()).catch((error) => showError(error.message));
 });
 
 $('#add-group').addEventListener('click', () => {

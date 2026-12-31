@@ -69,3 +69,8 @@ test('a switched-off subdomain is not reached through its parent', () => {
   assert.deepEqual(own.condition.excludedInitiatorDomains, ['api.a.com']);
   assert.deepEqual(open.condition.excludedRequestDomains, ['api.a.com']);
 });
+
+test('a switched-off domain gets nothing from groups set to all domains', () => {
+  const rules = build([{ on: true, domains: null, headers: [header('X-A', '1')] }], ['a.com', 'new.com'], { offDomains: ['new.com'] });
+  assert.ok(rules.every(({ condition }) => !condition.requestDomains.includes('new.com')));
+});
