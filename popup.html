@@ -3,70 +3,62 @@
 <head>
   <meta charset="utf-8">
   <title>Header Switch</title>
-  <style>
-    :root { color-scheme: light dark; --line: light-dark(#ddd, #444); --bg: light-dark(#fff7f0, #2b241f); --error: light-dark(#c00, #ff8a80); }
-    body { width: 680px; margin: 0; padding: 12px; box-sizing: border-box; font: 13px system-ui, sans-serif; accent-color: #f26a00; }
-    header, .group-head, .row { display: flex; align-items: center; gap: 6px; }
-    h1 { flex: 1; margin: 0; font-size: 15px; }
-    .group { margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
-    .group-head { padding: 4px; border-radius: 6px; background: var(--bg); }
-    .group-name { flex: 1; font-weight: 600; }
-    .row { margin-top: 6px; padding: 0 4px; }
-    .off .row, .row.off { opacity: .5; }
-    input:not([type=checkbox]) { min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 5px; background: Field; color: FieldText; font: inherit; }
-    input[type=checkbox] { width: 16px; height: 16px; flex: none; }
-    input[aria-invalid=true] { border-color: var(--error); }
-    .key { flex: 3; } .value { flex: 4; } .comment { flex: 3; }
-    button { padding: 4px 8px; font: inherit; cursor: pointer; }
-    #domain-input { flex: 1; }
-    #domains { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0 4px; list-style: none; }
-    #domains li { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 12px; }
-    #domains button { padding: 0 2px; border: 0; background: none; color: inherit; }
-    footer { margin-top: 10px; font-size: 11px; opacity: .75; }
-    #error { color: var(--error); }
-  </style>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
+    <button id="power" type="button" aria-label="All headers" title="Turn all headers on or off">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect class="track" x="1" y="6" width="30" height="20" rx="10"/><circle class="knob" cx="21" cy="16" r="7"/></svg>
+    </button>
     <h1>Header Switch</h1>
+    <span id="status" role="status"></span>
     <button id="add-group" type="button">+ Group</button>
   </header>
   <p id="error" role="alert" hidden></p>
   <main id="groups"></main>
-  <section class="group">
-    <form id="add-domain" class="group-head">
+
+  <section class="card">
+    <form id="add-domain" class="line">
       <label for="domain-input">Domains</label>
-      <input id="domain-input" placeholder="example.com" spellcheck="false" autocomplete="off">
+      <input id="domain-input" class="grow" placeholder="example.com" spellcheck="false" autocomplete="off">
       <button type="submit">+ Domain</button>
     </form>
-    <ul id="domains"></ul>
+    <div id="domains" class="chips"></div>
   </section>
-  <footer>Every enabled header is sent to every domain above, including subdomains.<br>For duplicate keys the top one wins. Red fields are not applied.</footer>
+
+  <details class="card">
+    <summary>Appearance</summary>
+    <div class="line">
+      <label>Color <input id="accent" type="color"></label>
+      <label>Font <select id="font"><option value="system-ui, sans-serif">System</option><option value="ui-monospace, monospace">Monospace</option><option value="ui-serif, serif">Serif</option></select></label>
+      <label>Size <select id="size"><option value="12">Small</option><option value="13">Medium</option><option value="15">Large</option></select></label>
+      <button id="reset-theme" type="button">Reset</button>
+    </div>
+  </details>
+  <footer>For duplicate keys the top one wins. Red fields are not applied.</footer>
 
   <template id="group-template">
-    <section class="group">
-      <div class="group-head">
-        <input class="group-on" type="checkbox" aria-label="Enable group">
-        <input class="group-name" placeholder="Group name" aria-label="Group name">
+    <section class="card group">
+      <div class="line">
+        <input class="group-on switch" type="checkbox" aria-label="Enable group">
+        <input class="group-color" type="color" aria-label="Group color" title="Group color">
+        <input class="group-name grow" placeholder="Group name" aria-label="Group name">
         <button class="add-header" type="button">+ Header</button>
-        <button class="remove-group" type="button" aria-label="Delete group">✕</button>
+        <button class="remove-group icon" type="button" aria-label="Delete group">✕</button>
       </div>
       <div class="rows"></div>
+      <div class="scope chips" role="group" aria-label="Send this group to"></div>
     </section>
   </template>
 
   <template id="row-template">
-    <div class="row">
-      <input class="header-on" type="checkbox" aria-label="Enable header">
+    <div class="line row">
+      <input class="header-on switch" type="checkbox" aria-label="Enable header">
       <input class="key" placeholder="Key" aria-label="Key" spellcheck="false" autocomplete="off">
       <input class="value" placeholder="Value" aria-label="Value" spellcheck="false" autocomplete="off">
       <input class="comment" placeholder="Comment" aria-label="Comment">
-      <button class="remove-header" type="button" aria-label="Delete header">✕</button>
+      <button class="remove-header icon" type="button" aria-label="Delete header">✕</button>
     </div>
-  </template>
-
-  <template id="domain-template">
-    <li><span class="domain"></span><button class="remove-domain" type="button">✕</button></li>
   </template>
 
   <script type="module" src="popup.js"></script>

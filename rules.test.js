@@ -3,8 +3,9 @@ import test from 'node:test';
 import { buildRules, toDomains, toOrigin } from './rules.js';
 
 const header = (key, value, on = true) => ({ on, key, value, comment: '' });
-const names = (groups) =>
-  [...new Set(buildRules(groups, ['localhost']).map((rule) => rule.action.requestHeaders[0].header))];
+const build = (groups, domains = ['localhost'], state = {}) =>
+  buildRules({ enabled: true, offDomains: [], ...state, groups }, domains).rules;
+const names = (groups) => [...new Set(build(groups).map((rule) => rule.action.requestHeaders[0].header))];
 
 test('applies a header only when both it and its group are on', () => {
   assert.deepEqual(names([
@@ -20,14 +21,14 @@ test('skips invalid keys and values and keeps the rest', () => {
 });
 
 test('the top one wins for duplicate keys', () => {
-  const rules = buildRules([{ on: true, headers: [header('X-A', '1'), header('X-A', '2')] }], ['localhost']);
+  const rules = build([{ on: true, headers: [header('X-A', '1'), header('X-A', '2')] }]);
   const priorities = (value) =>
     rules.filter((rule) => rule.action.requestHeaders[0].value === value).map((rule) => rule.priority);
   assert.ok(Math.min(...priorities('1')) > Math.max(...priorities('2')));
 });
 
 test('requests started by other sites only match GET page navigation', () => {
-  const open = buildRules([{ on: true, headers: [header('X-A', '1')] }], ['localhost'])
+  const open = build([{ on: true, headers: [header('X-A', '1')] }])
     .filter((rule) => !rule.condition.initiatorDomains);
   assert.deepEqual(open.map((rule) => [rule.condition.resourceTypes, rule.condition.requestMethods]),
     [[['main_frame'], ['get']]]);
@@ -44,4 +45,27 @@ test('turns typed domains and URLs into a permission pattern', () => {
   }
   assert.equal(toOrigin('10.0.0.1'), 'https://10.0.0.1/*');
   for (const input of ['', '*', 'com', 'a b.com', '[::1]', 'https://*/*']) assert.equal(toOrigin(input), null);
+});
+
+test('applies nothing when everything is off or no chosen domain is on', () => {
+  const group = { on: true, headers: [header('X-A', '1')] };
+  assert.deepEqual(build([group], ['localhost'], { enabled: false }), []);
+  assert.deepEqual(build([group], ['localhost'], { offDomains: ['localhost'] }), []);
+  assert.deepEqual(build([{ ...group, domains: [] }]), []);
+  assert.deepEqual(build([{ ...group, domains: ['removed.com'] }]), []);
+});
+
+test('sends a group only to its chosen domains', () => {
+  const [own, open] = build([{ on: true, domains: ['a.com'], headers: [header('X-A', '1')] }], ['a.com', 'b.com']);
+  assert.deepEqual(own.condition.requestDomains, ['a.com']);
+  assert.deepEqual(own.condition.initiatorDomains, ['a.com', 'b.com']);
+  assert.deepEqual(open.condition.requestDomains, ['a.com']);
+});
+
+test('a switched-off subdomain is not reached through its parent', () => {
+  const [own, open] = build([{ on: true, headers: [header('X-A', '1')] }], ['a.com', 'api.a.com', 'xa.com'],
+    { offDomains: ['api.a.com', 'xa.com'] });
+  assert.deepEqual(own.condition.excludedRequestDomains, ['api.a.com']);
+  assert.deepEqual(own.condition.excludedInitiatorDomains, ['api.a.com']);
+  assert.deepEqual(open.condition.excludedRequestDomains, ['api.a.com']);
 });

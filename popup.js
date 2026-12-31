@@ -3,27 +3,29 @@ import { buildRules, isValidKey, isValidValue, toDomains, toOrigin } from './rul
 const $ = (selector, root = document) => root.querySelector(selector);
 const clone = (id) => $(id).content.firstElementChild.cloneNode(true);
 const newHeader = () => ({ on: true, key: '', value: '', comment: '' });
+const THEME = { accent: '#f26a00', font: 'system-ui, sans-serif', size: '13' };
 
 const builtIn = toDomains(chrome.runtime.getManifest().host_permissions);
+let origins = [];
 let domains = [];
-let groups = [];
-let ruleIds = [];
+let state = { enabled: true, groups: [], offDomains: [], theme: THEME };
 
-function showError(error) {
-  $('#error').textContent = `Could not apply: ${error.message}`;
-  $('#error').hidden = false;
+function showError(message) {
+  $('#error').textContent = message && `Could not apply: ${message}`;
+  $('#error').hidden = !message;
 }
 
-// Both calls start right away so an edit survives the popup closing
-function save() {
-  const addRules = buildRules(groups, domains);
-  const removeRuleIds = ruleIds;
-  ruleIds = [...new Set([...ruleIds, ...addRules.map((rule) => rule.id)])];
-  $('#error').hidden = true;
-  Promise.all([
-    chrome.storage.local.set({ groups }),
-    chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules }),
-  ]).catch(showError);
+function paintStatus() {
+  const { count } = buildRules(state, domains);
+  $('#power').setAttribute('aria-pressed', state.enabled);
+  document.body.classList.toggle('paused', !state.enabled);
+  $('#status').textContent = state.enabled ? `On · ${count} ${count === 1 ? 'header' : 'headers'}` : 'Off';
+}
+
+// The background script turns every stored change into rules
+function save(field) {
+  paintStatus();
+  chrome.storage.local.set({ [field]: state[field] }).catch((error) => showError(error.message));
 }
 
 function bindText(input, target, field, onInput = () => {}) {
@@ -31,7 +33,7 @@ function bindText(input, target, field, onInput = () => {}) {
   input.addEventListener('input', () => {
     target[field] = input.value;
     onInput();
-    save();
+    save('groups');
   });
 }
 
@@ -42,8 +44,35 @@ function bindToggle(input, target, element) {
   input.addEventListener('change', () => {
     target.on = input.checked;
     paint();
-    save();
+    save('groups');
   });
+}
+
+function chip(label, pressed, onClick) {
+  const element = document.createElement('span');
+  const button = document.createElement('button');
+  element.className = 'chip';
+  button.type = 'button';
+  button.textContent = label;
+  button.setAttribute('aria-pressed', pressed);
+  button.addEventListener('click', onClick);
+  element.append(button);
+  return element;
+}
+
+function renderScope(group, scope) {
+  const choose = (chosen, index) => {
+    group.domains = chosen;
+    save('groups');
+    renderScope(group, scope);
+    scope.querySelectorAll('button')[index].focus();
+  };
+  const chosen = group.domains;
+  scope.replaceChildren('Send to',
+    chip('All domains', !chosen, () => choose(chosen ? null : [], 0)),
+    ...domains.map((domain, index) => chip(domain, Boolean(chosen?.includes(domain)), () =>
+      choose(chosen?.includes(domain) ? chosen.filter((other) => other !== domain) : [...(chosen ?? []), domain], index + 1))));
+  if (chosen && !domains.some((domain) => chosen.includes(domain))) scope.append('Not sent anywhere');
 }
 
 function renderRow(group, header) {
@@ -63,7 +92,7 @@ function renderRow(group, header) {
     if ((header.key || header.value) && !confirm(`Delete header '${header.key}'?`)) return;
     group.headers.splice(group.headers.indexOf(header), 1);
     row.remove();
-    save();
+    save('groups');
   });
   return row;
 }
@@ -71,42 +100,93 @@ function renderRow(group, header) {
 function renderGroup(group) {
   const section = clone('#group-template');
   const rows = $('.rows', section);
+  const color = $('.group-color', section);
+  const paintColor = () => section.style.setProperty('--group', color.value);
   bindToggle($('.group-on', section), group, section);
   bindText($('.group-name', section), group, 'name');
+  color.value = group.color ?? state.theme.accent;
+  paintColor();
+  color.addEventListener('input', () => {
+    group.color = color.value;
+    paintColor();
+    save('groups');
+  });
   rows.append(...group.headers.map((header) => renderRow(group, header)));
+  renderScope(group, $('.scope', section));
   $('.add-header', section).addEventListener('click', () => {
     const header = newHeader();
     group.headers.push(header);
     rows.append(renderRow(group, header));
     $('.key', rows.lastElementChild).focus();
-    save();
+    save('groups');
   });
   $('.remove-group', section).addEventListener('click', () => {
     if (group.headers.length && !confirm(`Delete group '${group.name}' and its ${group.headers.length} header(s)?`)) return;
-    groups.splice(groups.indexOf(group), 1);
+    state.groups.splice(state.groups.indexOf(group), 1);
     section.remove();
-    save();
+    save('groups');
   });
   return section;
 }
 
-async function refreshDomains() {
-  const { origins } = await chrome.permissions.getAll();
-  domains = toDomains(origins);
-  $('#domains').replaceChildren(...domains.map((domain) => {
-    const item = clone('#domain-template');
-    const remove = $('.remove-domain', item);
-    $('.domain', item).textContent = domain;
-    remove.hidden = builtIn.includes(domain);
-    remove.setAttribute('aria-label', `Remove ${domain}`);
-    remove.addEventListener('click', () => {
-      chrome.permissions.remove({ origins: origins.filter((origin) => toDomains([origin])[0] === domain) })
-        .then(refreshDomains).catch(showError);
+function renderDomains() {
+  $('#domains').replaceChildren(...domains.map((domain, index) => {
+    const element = chip(domain, !state.offDomains.includes(domain), () => {
+      state.offDomains = state.offDomains.includes(domain)
+        ? state.offDomains.filter((other) => other !== domain) : [...state.offDomains, domain];
+      save('offDomains');
+      renderDomains();
+      $('#domains').children[index].firstElementChild.focus();
     });
-    return item;
+    element.firstElementChild.title = `Turn ${domain} on or off`;
+    if (!builtIn.includes(domain)) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-domain';
+      remove.textContent = '✕';
+      remove.setAttribute('aria-label', `Remove ${domain}`);
+      remove.addEventListener('click', () => {
+        chrome.permissions.remove({ origins: origins.filter((origin) => toDomains([origin])[0] === domain) })
+          .then(refresh).catch((error) => showError(error.message));
+      });
+      element.append(remove);
+    }
+    return element;
   }));
-  save();
 }
+
+async function refresh() {
+  ({ origins } = await chrome.permissions.getAll());
+  domains = toDomains(origins);
+  renderDomains();
+  $('#groups').replaceChildren(...state.groups.map(renderGroup));
+  paintStatus();
+}
+
+function paintTheme() {
+  const { accent, font, size } = state.theme;
+  const { style } = document.documentElement;
+  style.setProperty('--accent', accent);
+  style.setProperty('--font', font);
+  style.setProperty('--size', `${size}px`);
+  for (const field of Object.keys(THEME)) $(`#${field}`).value = state.theme[field];
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  paintTheme();
+  save('theme');
+}
+
+for (const field of Object.keys(THEME)) {
+  $(`#${field}`).addEventListener('input', (event) => setTheme({ ...state.theme, [field]: event.target.value }));
+}
+$('#reset-theme').addEventListener('click', () => setTheme(THEME));
+
+$('#power').addEventListener('click', () => {
+  state.enabled = !state.enabled;
+  save('enabled');
+});
 
 $('#add-domain').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -118,28 +198,32 @@ $('#add-domain').addEventListener('submit', (event) => {
   chrome.permissions.request({ origins: [origin] }).then((granted) => {
     if (!granted) return;
     input.value = '';
-    return refreshDomains();
-  }).catch(showError);
+    return refresh();
+  }).catch((error) => showError(error.message));
 });
 
 $('#add-group').addEventListener('click', () => {
-  const group = { on: true, name: '', headers: [newHeader()] };
-  groups.push(group);
+  const group = { on: true, name: '', color: state.theme.accent, domains: null, headers: [newHeader()] };
+  state.groups.push(group);
   $('#groups').append(renderGroup(group));
-  $('#groups').lastElementChild.querySelector('.group-name').focus();
-  save();
+  $('.group-name', $('#groups').lastElementChild).focus();
+  save('groups');
 });
 
+// The shortcut can switch everything while the popup is open
+chrome.storage.local.onChanged.addListener(({ enabled }) => {
+  if (!enabled) return;
+  state.enabled = enabled.newValue;
+  paintStatus();
+});
+chrome.storage.session.onChanged.addListener(({ error }) => error && showError(error.newValue));
+
 try {
-  const [stored, rules] = await Promise.all([
-    chrome.storage.local.get({ groups: [] }),
-    chrome.declarativeNetRequest.getDynamicRules(),
-  ]);
-  groups = stored.groups;
-  ruleIds = rules.map((rule) => rule.id);
-  $('#groups').append(...groups.map(renderGroup));
-  // Also picks up domains granted or revoked while the popup was closed
-  await refreshDomains();
-} catch (error) {
+  const [stored, { error }] = await Promise.all([chrome.storage.local.get(state), chrome.storage.session.get({ error: '' })]);
+  state = stored;
+  paintTheme();
   showError(error);
+  await refresh();
+} catch (error) {
+  showError(error.message);
 }

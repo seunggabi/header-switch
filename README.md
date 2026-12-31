@@ -1,13 +1,25 @@
 # Header Switch
 
+[![GitHub Stars](https://img.shields.io/github/stars/seunggabi/header-switch?style=social)](https://github.com/seunggabi/header-switch/stargazers)
+[![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/seunggabi)
+
 Chrome extension that sets HTTP request headers **only on the domains you add**.
 
+![Header Switch popup](docs/screenshot.png)
+
 - Key, value and comment for each header
-- Groups, with an on/off switch for each group and each header
+- Groups with their own color, and an on/off switch for each group and each header
+- Turn a single domain off, or send a group only to the domains you choose
+- Click the logo to turn everything off. The toolbar badge shows the number of active headers, or `OFF`
+- Accent color, font and text size, light and dark mode
 - No access to other sites: a domain is added through Chrome's own permission prompt
-- No background script, no analytics, no dependencies, no build step
+- No analytics, no network requests of its own, no dependencies, no build step
 
 ## Install
+
+Needs Chrome 123 or later.
 
 ```bash
 git clone https://github.com/seunggabi/header-switch.git
@@ -18,16 +30,23 @@ git clone https://github.com/seunggabi/header-switch.git
 
 ## Use
 
-1. Type a domain and click **+ Domain**, then allow it in the Chrome prompt. If the popup closes, open it again to apply the domain.
+1. Type a domain and click **+ Domain**, then allow it in the Chrome prompt.
 2. Click **+ Group** and fill in the headers. Changes are saved and applied as you type.
 
-`localhost` and `127.0.0.1` are always on.
+`localhost` and `127.0.0.1` are in the list from the start.
+
+| Shortcut | Action |
+|---|---|
+| `Alt+Shift+H` | Open the popup |
+| `Alt+Shift+O` | Turn all headers on or off |
+
+On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 
 ## Where headers are sent
 
-- Every enabled header goes to **every** domain in the list and its subdomains. Add only domains you trust with all of them.
+- A new group goes to **every** domain that is on, including subdomains. For tokens, choose the domains under **Send to**.
 - Added domains get headers over `https` only. `localhost` and `127.0.0.1` also work over `http`.
-- Requests started by a site outside the list get headers only on GET page navigation.
+- Requests started by a site outside the list, or by a domain that is off, get headers only on GET page navigation.
     - Sent: links, GET forms, script redirects (Chrome cannot tell them apart)
     - Not sent: iframes, POST forms, fetch/XHR
 - If a GET URL on your domain changes data, a link on another site can trigger it with your headers.
@@ -39,6 +58,14 @@ Values are stored as plain text in the browser (`chrome.storage.local`).
 ```bash
 npm test
 ```
+
+## Sponsor
+
+If Header Switch is useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/seunggabi).
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=seunggabi/header-switch&type=Date)](https://star-history.com/#seunggabi/header-switch&Date)
 
 ## License
 
