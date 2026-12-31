@@ -29,6 +29,7 @@ const schedule = () => {
   return queue;
 };
 
+chrome.runtime.setUninstallURL('https://docs.google.com/forms/d/e/1FAIpQLSciZAzIjMVcvoe--je79eLKa7hFYymlcpXVzEv-0QKmAklLgg/viewform');
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
 chrome.permissions.onAdded.addListener(schedule);

@@ -64,6 +64,8 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 
 Values are stored as plain text in the browser (`chrome.storage.local`).
 
+Removing the extension opens a short [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSciZAzIjMVcvoe--je79eLKa7hFYymlcpXVzEv-0QKmAklLgg/viewform). It gets no headers, domains or other data from the extension, only what you choose to submit.
+
 ## Test
 
 ```bash
