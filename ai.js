@@ -62,6 +62,7 @@ export async function connect() {
     return setStatus('');
   }
   if (port) return;
+  if (!chrome.runtime.connectNative) return setStatus('Reload the extension to finish turning this on');
   const opened = chrome.runtime.connectNative(HOST);
   port = opened;
   // One at a time, so two changes cannot overwrite each other

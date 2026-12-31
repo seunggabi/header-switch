@@ -65,7 +65,7 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 
 Optional and off by default. AI tools such as Claude Code can list your groups and turn them on or off: "turn on Staging and test the login". macOS, Chrome and Whale, needs Node.js.
 
-1. In the popup, open **AI control (MCP)** and turn it on. It shows a command with your extension id.
+1. In the popup, open **AI control (MCP)** and turn it on. The popup closes; open it again to see a command with your extension id.
 2. Run that command in the extension folder: `./mcp/install.sh <extension-id>`. Then open the popup again: it should say **Connected**.
 3. Run the `claude mcp add` command it prints, or add `mcp/server.mjs` to another MCP client.
 

@@ -47,12 +47,16 @@ const schedule = () => {
 chrome.runtime.setUninstallURL('https://docs.google.com/forms/d/e/1FAIpQLSciZAzIjMVcvoe--je79eLKa7hFYymlcpXVzEv-0QKmAklLgg/viewform');
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
-for (const event of [chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
-  event.addListener(() => {
-    schedule();
-    connect();
-  });
-}
+chrome.permissions.onAdded.addListener(({ permissions }) => {
+  // connectNative only appears after a restart. Only here, right after a click, so it cannot loop
+  if (permissions?.includes('nativeMessaging') && !chrome.runtime.connectNative) return chrome.runtime.reload();
+  schedule();
+  connect();
+});
+chrome.permissions.onRemoved.addListener(() => {
+  schedule();
+  connect();
+});
 // The popup asks for a retry when it opens
 chrome.runtime.onMessage.addListener((message) => { if (message === 'connect') connect(); });
 connect();
