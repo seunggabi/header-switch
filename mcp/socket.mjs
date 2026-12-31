@@ -9,7 +9,8 @@ const ask = (path, request) => new Promise((resolve, reject) => {
   let text = '';
   const socket = connect(path, () => socket.write(`${JSON.stringify(request)}\n`));
   socket.setEncoding('utf8');
-  socket.setTimeout(5000, () => socket.destroy(new Error('The browser did not answer')));
+  // On a busy computer waking the extension has taken over 15 seconds
+  socket.setTimeout(60000, () => socket.destroy(new Error('The browser did not answer in 60 seconds. A change may still be applied: check with list_groups')));
   socket.on('data', (chunk) => { text += chunk; });
   socket.on('error', reject);
   socket.on('close', () => {
@@ -18,6 +19,18 @@ const ask = (path, request) => new Promise((resolve, reject) => {
     } catch {
       reject(new Error('The browser closed the connection'));
     }
+  });
+});
+
+const alive = (path) => new Promise((resolve) => {
+  const socket = connect(path, () => {
+    socket.end();
+    resolve(true);
+  });
+  socket.on('error', (error) => {
+    // Left behind by a browser that was killed
+    if (error.code === 'ECONNREFUSED') rmSync(path, { force: true });
+    resolve(false);
   });
 });
 
@@ -30,19 +43,20 @@ async function browsers() {
   const found = [];
   for (const name of names) {
     const path = join(runDir, name);
-    try {
-      found.push({ browser: name.slice(0, -5), path, ...await ask(path, { action: 'list' }) });
-    } catch (error) {
-      // Left behind by a browser that was killed
-      if (error.code === 'ECONNREFUSED') rmSync(path, { force: true });
-      else found.push({ browser: name.slice(0, -5), path, error: error.message });
-    }
+    if (await alive(path)) found.push({ browser: name.slice(0, -5), path });
   }
   if (!found.length) throw new Error('No browser is connected. Open the browser and check "AI control" in the Header Switch popup.');
   return found;
 }
 
-export const list = async () => (await browsers()).map(({ path, result, ...rest }) => ({ ...rest, ...result }));
+export const list = async () => Promise.all((await browsers()).map(async ({ browser, path }) => {
+  try {
+    const { result, error } = await ask(path, { action: 'list' });
+    return { browser, ...result, ...(error && { error }) };
+  } catch (error) {
+    return { browser, error: error.message };
+  }
+}));
 
 // A change goes to one browser only: a value must not end up in a profile the user did not mean
 export async function change(action, params, browser) {

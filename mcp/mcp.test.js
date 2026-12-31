@@ -45,7 +45,7 @@ test('a tool call reaches the extension through the host and comes back', async 
       });
       assert.equal((await call({ name: 'Staging', on: true })).isError, true);
       assert.equal((await call({ name: 'Staging', on: true, browser: String(host.pid) })).isError, undefined);
-      assert.deepEqual([...new Set(seen)], ['list']);
+      assert.deepEqual(seen, []);
     } finally {
       second.kill();
     }
