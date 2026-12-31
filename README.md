@@ -64,6 +64,58 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 - **Share settings** → **Copy settings** copies your groups and domains as text. Header values are left out unless you turn on **Include values**, because they may contain tokens. Comments are always included.
 - The other person pastes the text and clicks **Import**. Groups are added below the existing ones. Chrome asks before any new domain is added. Imported groups and new domains both start switched off: turning a domain on also sends it every group set to **All domains**.
 
+### Keep settings in a team repository
+
+Commit the copied settings **without values**, and write where each secret lives in the comment. The comment is kept when a value is filled in or the settings are copied again, and it is never sent.
+
+`headers.json`:
+
+```json
+{
+  "format": "header-switch/1",
+  "domains": ["dev.example.com", "example.com"],
+  "groups": [
+    {
+      "name": "my-app dev",
+      "color": "#2e7d32",
+      "domains": ["dev.example.com"],
+      "headers": [
+        { "on": true, "key": "x-api-token", "value": "", "comment": "secret: dev/my-app/credentials#api.token" },
+        { "on": true, "key": "x-debug", "value": "1", "comment": "not a secret, so the value is here" }
+      ]
+    },
+    {
+      "name": "my-app prd",
+      "color": "#c62828",
+      "domains": ["example.com"],
+      "headers": [
+        { "on": true, "key": "x-api-token", "value": "", "comment": "secret: prd/my-app/credentials#api.token" }
+      ]
+    }
+  ]
+}
+```
+
+1. Each person copies the file (`pbcopy < headers.json`), then pastes it under **Share settings** and clicks **Import**.
+2. Each person fills in the secrets with their own access. Copy one, then paste it into the header:
+
+```bash
+# AWS Secrets Manager
+aws secretsmanager get-secret-value --secret-id dev/my-app/credentials --query SecretString --output text | jq -j '.api.token // empty' | pbcopy
+
+# HashiCorp Vault
+vault kv get -field=token secret/dev/my-app | pbcopy
+
+# 1Password
+op read "op://dev/my-app/token" | pbcopy
+```
+
+With [AI control](#ai-control-mcp) on, an AI tool that can run shell commands can do step 2:
+
+> Fill in the "my-app dev" group in Header Switch. The secret paths are in the comments of headers.json, as `secret: <secret id>#<key>`. For each one, pipe the secret from AWS Secrets Manager straight into `pbcopy`, call `set_value_from_clipboard`, then clear the clipboard. Never print a value.
+
+The path is only a note: the extension does not read secrets by itself.
+
 ## AI control (MCP)
 
 ![An AI tool turns a group on, fills in a copied token and turns everything off](docs/mcp.gif)
