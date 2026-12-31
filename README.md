@@ -77,10 +77,18 @@ Optional and off by default. AI tools such as Claude Code can list your groups a
 git clone https://github.com/seunggabi/header-switch.git ~/header-switch
 ```
 
-3. Let the browser start the local program. It finds the extension that you loaded with **Load unpacked**. For a store install, add the id that the popup shows:
+3. Let the browser start the local program. It registers only the browsers where you loaded the extension with **Load unpacked**:
 
 ```bash
 ~/header-switch/mcp/install.sh
+```
+
+To choose the browser, or for a store install (the popup shows this command with your id):
+
+```bash
+~/header-switch/mcp/install.sh chrome
+~/header-switch/mcp/install.sh whale
+~/header-switch/mcp/install.sh chrome <extension-id>
 ```
 
 4. Open the popup again: it should say **Connected**. Then add the server to Claude Code:

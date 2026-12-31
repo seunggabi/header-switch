@@ -394,7 +394,7 @@ async function paintAi() {
     chrome.permissions.contains(AI), chrome.storage.session.get({ mcp: '' }), chrome.storage.local.get({ aiNote: null })]);
   $('#ai').checked = allowed;
   $('#ai-status').textContent = !allowed ? '' : mcp === 'connected' ? 'Connected'
-    : `Not connected${mcp && ` (${mcp})`}. Get github.com/seunggabi/header-switch and run once in its folder: ./mcp/install.sh ${chrome.runtime.id}`;
+    : `Not connected${mcp && ` (${mcp})`}. Get github.com/seunggabi/header-switch and run once in its folder: ./mcp/install.sh ${/Whale\//.test(navigator.userAgent) ? 'whale' : 'chrome'} ${chrome.runtime.id}`;
   $('#ai-note').hidden = !allowed || !aiNote;
   if (aiNote) $('#ai-note').textContent = `Last change by AI: ${aiNote.text}, ${new Date(aiNote.at).toLocaleString()}`;
 }
