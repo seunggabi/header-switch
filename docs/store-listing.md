@@ -3,6 +3,10 @@
 Text for the developer dashboard. Package: `dist/header-switch-<version>.zip` (`./build.sh`).
 Screenshots (1280x800): `docs/store-1.png`, `docs/store-2.png`, `docs/store-3.png`. Small promo tile (440x280): `docs/store-tile.png`. Icon (128x128): `icons/on-128.png`.
 
+Chrome Web Store ID: `hejchfdffjeoidmpchobidgncjbkljdp` · https://chromewebstore.google.com/detail/hejchfdffjeoidmpchobidgncjbkljdp
+
+Whale Store ID: `pnopmcbfpkhopghebafljpeklfjglfpf` · https://store.whale.naver.com/detail/pnopmcbfpkhopghebafljpeklfjglfpf (category 생산성, keywords: header, http header, request header, developer tools)
+
 ## Store listing
 
 - **Name:** Header Switch

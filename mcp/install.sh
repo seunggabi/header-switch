@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Lets the browser start mcp/host.mjs for this extension (macOS, Chrome and Whale).
-#   ./mcp/install.sh                       every browser where the extension is loaded with "Load unpacked"
+#   ./mcp/install.sh                       every browser that has the extension
 #   ./mcp/install.sh chrome|whale          only that browser
-#   ./mcp/install.sh chrome|whale <id>     for a store install; the popup shows the id under "AI control"
+#   ./mcp/install.sh chrome|whale <id>     if it is not found; the popup shows the id under "AI control"
 #   ./mcp/install.sh --remove [chrome|whale]
 set -euo pipefail
 name=com.seunggabi.header_switch

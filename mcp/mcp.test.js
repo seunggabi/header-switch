@@ -56,7 +56,7 @@ test('a tool call reaches the extension through the host and comes back', async 
   }
 });
 
-test('only unpacked copies of Header Switch are found', () => {
+test('unpacked copies and the store ids are found, a store copy with the same name is not', () => {
   const home = mkdtempSync('/tmp/hs-');
   try {
     for (const name of ['Header Switch', 'Other']) {
@@ -68,9 +68,10 @@ test('only unpacked copies of Header Switch are found', () => {
       mine: { location: 4, path: `${home}/Header Switch` },
       other: { location: 4, path: `${home}/Other` },
       store: { location: 1, path: `${home}/Header Switch` },
+      hejchfdffjeoidmpchobidgncjbkljdp: { location: 1 },
       partial: {},
     } } }));
-    assert.equal(execFileSync(process.execPath, [file('find-ids.mjs'), `${home}/data`, `${home}/none`], { encoding: 'utf8' }), 'mine\n');
+    assert.equal(execFileSync(process.execPath, [file('find-ids.mjs'), `${home}/data`, `${home}/none`], { encoding: 'utf8' }), 'mine\nhejchfdffjeoidmpchobidgncjbkljdp\n');
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
