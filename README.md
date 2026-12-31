@@ -61,6 +61,25 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 - **Share settings** → **Copy settings** copies your groups and domains as text. Header values are left out unless you turn on **Include values**, because they may contain tokens. Comments are always included.
 - The other person pastes the text and clicks **Import**. Groups are added below the existing ones. Chrome asks before any new domain is added. Imported groups and new domains both start switched off: turning a domain on also sends it every group set to **All domains**.
 
+## AI control (MCP)
+
+Optional and off by default. AI tools such as Claude Code can list your groups and turn them on or off: "turn on Staging and test the login". macOS, Chrome and Whale, needs Node.js.
+
+1. In the popup, open **AI control (MCP)** and turn it on. It shows a command with your extension id.
+2. Run that command in the extension folder: `./mcp/install.sh <extension-id>`. Then open the popup again: it should say **Connected**.
+3. Run the `claude mcp add` command it prints, or add `mcp/server.mjs` to another MCP client.
+
+| Tool | What it does |
+|---|---|
+| `list_groups` | Group names, on/off, header keys and domains |
+| `set_group` | Turns one group on or off |
+| `set_value_from_clipboard` | Replaces the value of an existing header with what you copied, without showing it to the AI |
+| `set_all` | Turns everything on or off |
+
+- Header values and comments are never returned, and an AI cannot add domains or headers. An AI that can also run shell commands could read the clipboard by itself, so clear it after copying a token.
+- A group that an AI turns on really sends its headers. The popup shows the last change made by an AI.
+- Any program running as your user can use the same local connection. Turn it off in the popup, and run `./mcp/install.sh --remove` to unregister it.
+
 ## Where headers are sent
 
 - A new group goes to **every** domain that is on, including subdomains. For tokens, choose the domains under **Send to**.

@@ -381,6 +381,28 @@ document.addEventListener('dragover', (event) => {
   else if (event.clientY < top + 40) scroller.scrollTop -= 14;
 });
 
+const AI = { permissions: ['nativeMessaging'] };
+
+$('#ai').addEventListener('change', ({ target }) => {
+  // Chrome only shows the prompt if this is called before any await
+  (target.checked ? chrome.permissions.request(AI) : chrome.permissions.remove(AI))
+    .then(paintAi).catch((error) => showError(error.message));
+});
+
+async function paintAi() {
+  const [allowed, { mcp }, { aiNote }] = await Promise.all([
+    chrome.permissions.contains(AI), chrome.storage.session.get({ mcp: '' }), chrome.storage.local.get({ aiNote: null })]);
+  $('#ai').checked = allowed;
+  $('#ai-status').textContent = !allowed ? '' : mcp === 'connected' ? 'Connected'
+    : `Not connected${mcp && ` (${mcp})`}. Run once in the extension folder: ./mcp/install.sh ${chrome.runtime.id}`;
+  $('#ai-note').hidden = !allowed || !aiNote;
+  if (aiNote) $('#ai-note').textContent = `Last change by AI: ${aiNote.text}, ${new Date(aiNote.at).toLocaleString()}`;
+}
+
+chrome.storage.session.onChanged.addListener(({ mcp }) => mcp && paintAi());
+// Start over from what is stored, or the next edit here would undo the AI's change
+chrome.storage.local.onChanged.addListener(({ aiNote }) => aiNote && location.reload());
+
 // The shortcut can switch everything while the popup is open
 chrome.storage.local.onChanged.addListener(({ enabled }) => {
   if (!enabled) return;
@@ -396,6 +418,8 @@ try {
   paintTheme();
   showError(error);
   await refresh();
+  chrome.runtime.sendMessage('connect').catch(() => {});
+  await paintAi();
 } catch (error) {
   showError(error.message);
 }

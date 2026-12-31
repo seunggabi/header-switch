@@ -17,6 +17,7 @@
     <button id="add-group" type="button">+ Group</button>
   </header>
   <p id="error" role="alert" hidden></p>
+  <p id="ai-note" role="status" hidden></p>
   <section class="card">
     <form id="add-domain" class="line">
       <label for="domain-input">Domains</label>
@@ -41,6 +42,12 @@
       <button type="submit">Import</button>
     </form>
     <p id="share-status" role="status"></p>
+  </details>
+
+  <details class="card">
+    <summary>AI control (MCP)</summary>
+    <div class="line"><label><input id="ai" class="switch" type="checkbox"> Let AI tools on this computer switch groups and fill in values from the clipboard. They are never shown header values.</label></div>
+    <p id="ai-status" role="status"></p>
   </details>
 
   <details class="card">

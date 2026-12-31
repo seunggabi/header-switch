@@ -50,6 +50,9 @@ h1 { margin: 0; font-size: 1.25em; }
 
 input:not([type]), select, textarea { min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; font: inherit; }
 textarea { resize: vertical; }
+#ai-note { margin: 8px 12px 0; color: var(--muted); }
+#ai-status { margin: 8px 0 0; color: var(--muted); user-select: text; overflow-wrap: anywhere; }
+#ai-status:empty { display: none; }
 #share-status { margin: 8px 0 0; color: var(--muted); }
 #share-status:empty { display: none; }
 option { background: var(--card); }

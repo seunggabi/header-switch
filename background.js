@@ -1,4 +1,5 @@
 import { buildRules, toDomains } from './rules.js';
+import { connect } from './ai.js';
 
 // Same shape as icons/on-*.png, in the color chosen under Appearance
 function drawIcon(size, enabled, accent) {
@@ -46,8 +47,15 @@ const schedule = () => {
 chrome.runtime.setUninstallURL('https://docs.google.com/forms/d/e/1FAIpQLSciZAzIjMVcvoe--je79eLKa7hFYymlcpXVzEv-0QKmAklLgg/viewform');
 chrome.runtime.onInstalled.addListener(schedule);
 chrome.runtime.onStartup.addListener(schedule);
-chrome.permissions.onAdded.addListener(schedule);
-chrome.permissions.onRemoved.addListener(schedule);
+for (const event of [chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
+  event.addListener(() => {
+    schedule();
+    connect();
+  });
+}
+// The popup asks for a retry when it opens
+chrome.runtime.onMessage.addListener((message) => { if (message === 'connect') connect(); });
+connect();
 chrome.storage.local.onChanged.addListener((changes) => {
   if (changes.enabled || changes.groups || changes.offDomains || changes.theme) schedule();
 });
