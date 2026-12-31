@@ -70,9 +70,37 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 
 Optional and off by default. AI tools such as Claude Code can list your groups and turn them on or off: "turn on Staging and test the login". macOS, Chrome and Whale, needs Node.js.
 
-1. In the popup, open **AI control (MCP)** and turn it on. The popup closes; open it again to see a command with your extension id.
-2. Run that command in a copy of this repository (`~/header-switch` if you used `install.sh`): `./mcp/install.sh <extension-id>`. Then open the popup again: it should say **Connected**.
-3. Run the `claude mcp add` command it prints, or add `mcp/server.mjs` to another MCP client.
+1. In the popup, open **AI control (MCP)** and turn it on. The popup closes; open it again to see your extension id.
+2. Get the files, if you do not have `~/header-switch` yet:
+
+```bash
+git clone https://github.com/seunggabi/header-switch.git ~/header-switch
+```
+
+3. Let the browser start the local program. Use the id from the popup:
+
+```bash
+~/header-switch/mcp/install.sh <extension-id>
+```
+
+4. Open the popup again: it should say **Connected**. Then add the server to Claude Code:
+
+```bash
+claude mcp add --scope user header-switch -- node ~/header-switch/mcp/server.mjs
+```
+
+For another MCP client:
+
+```json
+{
+  "mcpServers": {
+    "header-switch": {
+      "command": "node",
+      "args": ["/absolute/path/to/header-switch/mcp/server.mjs"]
+    }
+  }
+}
+```
 
 | Tool | What it does |
 |---|---|
