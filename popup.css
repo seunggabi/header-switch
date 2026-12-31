@@ -33,7 +33,10 @@ h1 { margin: 0; font-size: 1.25em; }
 .key, .comment { flex: 3; }
 .value { flex: 4; }
 
-input:not([type]), select { min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; font: inherit; }
+input:not([type]), select, textarea { min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; font: inherit; }
+textarea { resize: vertical; }
+#share-status { margin: 8px 0 0; color: var(--muted); }
+#share-status:empty { display: none; }
 option { background: var(--card); }
 input[aria-invalid=true] { border-color: var(--error); }
 ::placeholder { color: var(--muted); opacity: 1; }
@@ -42,7 +45,7 @@ label { display: flex; align-items: center; gap: 6px; }
 button { padding: 6px 11px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
 button:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .icon { padding: 6px 8px; border-color: transparent; color: var(--muted); }
-:is(button, input, select, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .switch { appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; background: light-dark(#8d8d97, #6a6a74); cursor: pointer; }
 .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: translate .12s; }

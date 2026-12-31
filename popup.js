@@ -1,4 +1,5 @@
 import { buildRules, isValidKey, isValidValue, toDomains, toOrigin } from './rules.js';
+import { exportSettings, missingOrigins, parseSettings } from './share.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const clone = (id) => $(id).content.firstElementChild.cloneNode(true);
@@ -213,6 +214,38 @@ $('#add-domain').addEventListener('submit', (event) => {
     input.value = '';
     return refresh();
   }).catch((error) => showError(error.message));
+});
+
+const shareStatus = (message) => { $('#share-status').textContent = message; };
+
+$('#copy-settings').addEventListener('click', () => {
+  const includeValues = $('#include-values').checked;
+  const added = domains.filter((domain) => !builtIn.includes(domain));
+  navigator.clipboard.writeText(exportSettings(state.groups, added, includeValues))
+    .then(() => shareStatus(includeValues ? 'Copied with values. Send it only to people you trust.' : 'Copied without values.'))
+    .catch((error) => shareStatus(`Could not copy: ${error.message}`));
+});
+
+$('#import-settings').addEventListener('submit', (event) => {
+  event.preventDefault();
+  let imported;
+  try {
+    imported = parseSettings($('#import-text').value);
+  } catch (error) {
+    shareStatus(error.message);
+    return;
+  }
+  const { groups } = imported;
+  // Added below, so for duplicate keys the existing groups keep winning
+  state.groups.push(...groups);
+  $('#groups').append(...groups.map(renderGroup));
+  save('groups');
+  $('#import-text').value = '';
+  shareStatus(`Added ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}, switched off. Check them, then turn them on.`);
+  $('#groups').children[state.groups.length - groups.length]?.scrollIntoView({ block: 'nearest' });
+  const wanted = missingOrigins(imported.origins, origins);
+  // Chrome only shows the prompt if this is called before any await
+  if (wanted.length) chrome.permissions.request({ origins: wanted }).then((granted) => granted && refresh()).catch((error) => showError(error.message));
 });
 
 $('#add-group').addEventListener('click', () => {
