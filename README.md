@@ -77,6 +77,8 @@ Optional and off by default. AI tools such as Claude Code can list your groups a
 | `set_all` | Turns everything on or off |
 
 - Header values and comments are never returned, and an AI cannot add domains or headers. An AI that can also run shell commands could read the clipboard by itself, so clear it after copying a token.
+- With more than one browser or profile connected, a change needs the `browser` id from `list_groups` and goes to that one only.
+- `set_value_from_clipboard` uses whatever is on the clipboard and is marked as destructive, so MCP clients can ask you first. Keep that prompt on.
 - A group that an AI turns on really sends its headers. The popup shows the last change made by an AI.
 - Any program running as your user can use the same local connection. Turn it off in the popup, and run `./mcp/install.sh --remove` to unregister it.
 

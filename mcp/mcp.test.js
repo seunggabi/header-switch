@@ -16,9 +16,9 @@ test('a tool call reaches the extension through the host and comes back', async 
   try {
     const read = (chunk) => JSON.parse(chunk.subarray(4));
     assert.deepEqual(read((await once(host.stdout, 'data'))[0]), { ready: true });
-    host.stdout.once('data', (chunk) => {
+    host.stdout.on('data', (chunk) => {
       const { id, action, params } = read(chunk);
-      const body = Buffer.from(JSON.stringify({ id, result: `${action} ${params.name} ${params.on} 한글` }));
+      const body = Buffer.from(JSON.stringify({ id, result: action === 'list' ? { groups: [] } : `${action} ${params.name} ${params.on} 한글` }));
       const size = Buffer.alloc(4);
       size.writeUInt32LE(body.length);
       host.stdin.write(size);
@@ -31,6 +31,24 @@ test('a tool call reaches the extension through the host and comes back', async 
     };
     assert.equal((await call({ name: 'Staging', on: true })).content[0].text, 'setGroup Staging true 한글');
     assert.equal((await call({ name: 'Staging', on: 'yes' })).isError, true);
+    const second = spawn(process.execPath, [file('host.mjs')], { env });
+    try {
+      await once(second.stdout, 'data');
+      const seen = [];
+      second.stdout.on('data', (chunk) => {
+        const { id, action } = read(chunk);
+        seen.push(action);
+        const body = Buffer.from(JSON.stringify({ id, result: { groups: [] } }));
+        const size = Buffer.alloc(4);
+        size.writeUInt32LE(body.length);
+        second.stdin.write(Buffer.concat([size, body]));
+      });
+      assert.equal((await call({ name: 'Staging', on: true })).isError, true);
+      assert.equal((await call({ name: 'Staging', on: true, browser: String(host.pid) })).isError, undefined);
+      assert.deepEqual([...new Set(seen)], ['list']);
+    } finally {
+      second.kill();
+    }
   } finally {
     host.kill();
     server.kill();

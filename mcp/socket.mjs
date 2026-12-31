@@ -21,23 +21,35 @@ const ask = (path, request) => new Promise((resolve, reject) => {
   });
 });
 
-// Every running browser has its own socket
-export async function askBrowsers(request) {
+// Every running browser (or browser profile) has its own socket, named after its process
+async function browsers() {
   let names = [];
   try {
     names = readdirSync(runDir).filter((name) => name.endsWith('.sock'));
   } catch {}
-  const replies = [];
+  const found = [];
   for (const name of names) {
     const path = join(runDir, name);
     try {
-      replies.push(await ask(path, request));
+      found.push({ browser: name.slice(0, -5), path, ...await ask(path, { action: 'list' }) });
     } catch (error) {
       // Left behind by a browser that was killed
       if (error.code === 'ECONNREFUSED') rmSync(path, { force: true });
-      else replies.push({ error: error.message });
+      else found.push({ browser: name.slice(0, -5), path, error: error.message });
     }
   }
-  if (!replies.length) throw new Error('No browser is connected. Open the browser and check "AI control" in the Header Switch popup.');
-  return replies;
+  if (!found.length) throw new Error('No browser is connected. Open the browser and check "AI control" in the Header Switch popup.');
+  return found;
+}
+
+export const list = async () => (await browsers()).map(({ path, result, ...rest }) => ({ ...rest, ...result }));
+
+// A change goes to one browser only: a value must not end up in a profile the user did not mean
+export async function change(action, params, browser) {
+  const found = await browsers();
+  const targets = browser === undefined ? found : found.filter((each) => each.browser === browser);
+  if (targets.length !== 1) throw new Error(`Say which browser: pass "browser" from list_groups (${found.map((each) => each.browser).join(', ')})`);
+  const { result, error } = await ask(targets[0].path, { action, params });
+  if (error) throw new Error(error);
+  return result;
 }

@@ -39,7 +39,7 @@ const actions = {
     if (!isValidValue(value)) throw new Error('The clipboard does not hold a usable header value: one line of plain ASCII text');
     header.value = value.trim();
     group.updated = Date.now();
-    return change({ groups }, `${name}: ${header.key} replaced from the clipboard`);
+    return change({ groups }, `${name}: ${header.key} replaced from the clipboard, sent to ${group.domains?.join(', ') ?? 'all domains'} while on`);
   },
   setAll: ({ on }) => change({ enabled: on === true }, `All headers turned ${on === true ? 'on' : 'off'}`),
 };

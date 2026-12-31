@@ -3,36 +3,37 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { askBrowsers } from './socket.mjs';
+import { change, list } from './socket.mjs';
 
 const { version } = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
 const on = { type: 'boolean', description: 'true to turn on, false to turn off' };
-const tool = (name, action, description, properties, readOnlyHint) => ({
+const browser = { type: 'string', description: 'Needed only when list_groups shows more than one browser' };
+const tool = (name, action, description, properties, { readOnlyHint = false, destructiveHint = false } = {}) => ({
   action,
-  spec: { name, description, annotations: { readOnlyHint, destructiveHint: false, openWorldHint: false },
-    inputSchema: { type: 'object', properties, required: Object.keys(properties), additionalProperties: false } },
+  spec: { name, description, annotations: { readOnlyHint, destructiveHint, openWorldHint: false },
+    inputSchema: { type: 'object', properties: readOnlyHint ? properties : { ...properties, browser }, required: Object.keys(properties), additionalProperties: false } },
 });
 const tools = [
-  tool('list_groups', 'list', 'List the header groups in Header Switch: names, on/off, header keys and target domains. Header values are never returned.', {}, true),
+  tool('list_groups', 'list', 'List the header groups in Header Switch: names, on/off, header keys and target domains. Header values are never returned.', {}, { readOnlyHint: true }),
   tool('set_group', 'setGroup', 'Turn one header group on or off. While on, its headers are sent to the group\'s domains.',
-    { name: { type: 'string', description: 'Exact group name from list_groups' }, on }, false),
-  tool('set_value_from_clipboard', 'setValue', 'Replace the value of an existing header with the text the user has copied. Use this for tokens: never ask for, read or print the value yourself. The old value is lost.',
-    { name: { type: 'string', description: 'Exact group name from list_groups' }, key: { type: 'string', description: 'Header key in that group' } }, false),
-  tool('set_all', 'setAll', 'Turn Header Switch as a whole on or off. The state of each group is kept.', { on }, false),
+    { name: { type: 'string', description: 'Exact group name from list_groups' }, on }),
+  tool('set_value_from_clipboard', 'setValue', 'Replace the value of an existing header with the text the user has copied. Use this for tokens: never ask for, read or print the value yourself. The old value is lost and the new one is sent to the domains of the group, so only do this when the user asked for it.',
+    { name: { type: 'string', description: 'Exact group name from list_groups' }, key: { type: 'string', description: 'Header key in that group' } }, { destructiveHint: true }),
+  tool('set_all', 'setAll', 'Turn Header Switch as a whole on or off. The state of each group is kept.', { on }),
 ];
 
 async function call({ name, arguments: params = {} }) {
   const found = tools.find(({ spec }) => spec.name === name);
   if (!found) throw new Error(`Unknown tool: ${name}`);
   for (const [key, { type }] of Object.entries(found.spec.inputSchema.properties)) {
+    if (key === 'browser' && params[key] === undefined) continue;
     if (typeof params[key] !== type) throw new Error(`"${key}" must be a ${type}`);
   }
+  if (found.action === 'list') return JSON.stringify(await list(), null, 2);
+  const { browser: target, ...rest } = params;
   // The value goes straight to the extension and is not part of any answer
-  const extra = found.action === 'setValue' ? { value: execFileSync('pbpaste', { encoding: 'utf8' }) } : {};
-  const replies = await askBrowsers({ action: found.action, params: { ...params, ...extra } });
-  const done = replies.filter((reply) => !reply.error).map(({ result }) => result);
-  if (!done.length) throw new Error(replies.map(({ error }) => error).join('\n'));
-  return done.map((result) => (typeof result === 'string' ? result : JSON.stringify(result, null, 2))).join('\n');
+  if (found.action === 'setValue') rest.value = execFileSync('pbpaste', { encoding: 'utf8' });
+  return change(found.action, rest, target);
 }
 
 const methods = {
