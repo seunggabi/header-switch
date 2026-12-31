@@ -22,6 +22,16 @@ Chrome extension that sets HTTP request headers **only on the domains you add**.
 
 Needs Chrome 123 or later.
 
+On macOS, for Chrome and Whale:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/seunggabi/header-switch/main/install.sh | bash
+```
+
+It downloads the extension to `~/header-switch`, copies the path and opens the extensions page. Browsers do not let a script load an extension, so finish with **Developer mode** → **Load unpacked** → `⌘⇧G` → `⌘V`. Run it again to update.
+
+By hand, on any system:
+
 ```bash
 git clone https://github.com/seunggabi/header-switch.git
 ```
