@@ -4,6 +4,7 @@
 [![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/seunggabi)
+[![Privacy](https://img.shields.io/badge/Privacy-no%20data%20collected-2ea44f)](PRIVACY.md)
 
 Chrome extension that sets HTTP request headers **only on the domains you add**.
 
@@ -66,7 +67,7 @@ On macOS `Alt` is `⌥ Option`. Change them at `chrome://extensions/shortcuts`.
 Optional and off by default. AI tools such as Claude Code can list your groups and turn them on or off: "turn on Staging and test the login". macOS, Chrome and Whale, needs Node.js.
 
 1. In the popup, open **AI control (MCP)** and turn it on. The popup closes; open it again to see a command with your extension id.
-2. Run that command in the extension folder: `./mcp/install.sh <extension-id>`. Then open the popup again: it should say **Connected**.
+2. Run that command in a copy of this repository (`~/header-switch` if you used `install.sh`): `./mcp/install.sh <extension-id>`. Then open the popup again: it should say **Connected**.
 3. Run the `claude mcp add` command it prints, or add `mcp/server.mjs` to another MCP client.
 
 | Tool | What it does |
